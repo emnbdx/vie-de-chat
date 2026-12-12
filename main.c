@@ -9,7 +9,7 @@
 #define CH(c) (96+(c))
 #define SRAM ((uint8_t*)0xA000)
 #define FULL 25600u
-#define DAY_FRAMES 3600u
+#define DAY_FRAMES 18000u   // 5 minutes à 60 images/s
 
 enum {M_TITLE,M_PLAY,M_PAUSE,M_QUIZ,M_BILAN};
 enum {A_NONE,A_EAT,A_DRINK,A_NAP,A_LITTER,A_CUDDLE,A_FILL,A_CLEAN,A_WIPE,A_OUCH};
@@ -118,7 +118,6 @@ static void pud_add(uint8_t px,uint8_t py){
 }
 static void draw_gauges(void){
   uint8_t i,j,v,f,p,k;
-  if(day>=3) return;
   for(i=0;i<5;i++){
     v=needs[i]>>8; f=(uint8_t)(((uint16_t)v*24)/100); p=v>50?4:(v>=25?7:0);
     rowbuf[i*4]=(v<25 && (frame&16))?T_BANG:T_ICON0+i; attbuf[i*4]=0;
@@ -127,7 +126,7 @@ static void draw_gauges(void){
   bkg_put(0,0,20,1,rowbuf,attbuf);
 }
 static void draw_hud1(void){
-  uint16_t m=420+(day_frames*7)/30; uint8_t h=m/60,mm=m%60;
+  uint16_t m=420+((day_frames/5)*7)/30; uint8_t h=m/60,mm=m%60;
   pw=0; print_num(8,1,h,2); putt(10,1,CH('h')); putt(11,1,CH('0')+mm/10); putt(12,1,CH('0')+mm%10);
   print_num(16,1,score,4);
 }
@@ -137,7 +136,6 @@ static void draw_room(void){
   for(i=0;i<3;i++) pud[i].t=0;
   draw_bowl(0,vis(stock[0])); draw_bowl(1,vis(stock[1])); draw_litter();
   pw=0; print(0,1,T_JOUR); print_num(5,1,day,2); putt(15,1,T_HEART);
-  if(day>=3) print(0,0,T_OBSERVE);
   draw_gauges(); draw_hud1(); hint_cur=0xFF;
 }
 
@@ -269,33 +267,27 @@ static void num_choices(uint16_t ans,uint16_t s0,uint16_t s1,uint16_t s2,uint16_
 }
 static uint8_t ri(uint8_t a,uint8_t b){ return a+rand()%(b-a+1); }
 static uint8_t lvl(void){ return day<=2?1:(day<=4?2:3); }
-static const uint8_t PP2[4]={5,10,15,20},PP3[4]={12,15,25,30};
-static const uint16_t SAC[3]={200,300,500};
-static void quiz_croq(void){
-  uint8_t L=lvl(); uint16_t p,n,a;
-  q.title=D_CROQ; q.unit=0;
-  if(L>=2&&(rand()%3)==0){
-    p=SAC[rand()%3]; n=(L==2)?ri(2,9)*10:ri(5,19)*5; a=p-n;
-    qv[0]=p; qv[1]=n; q.text=Q_SAC; q.expl=E_SUB; num_choices(a,10,20,5,10);
-  } else {
-    if(L==1){ p=(rand()&1)?5:10; n=ri(2,5); } else if(L==2){ p=PP2[rand()&3]; n=ri(3,6); } else { p=PP3[rand()&3]; n=ri(3,7); }
-    a=p*n; qv[0]=p; qv[1]=n; q.text=Q_CROQ; q.expl=E_MUL; num_choices(a,p,p*2,5,10);
-  }
+// Deux nombres à additionner : dizaines, puis multiples de 5, puis quelconques.
+static void add_terms(uint16_t *a,uint16_t *b){
+  uint8_t L=lvl();
+  if(L==1){ *a=ri(1,5)*10; *b=ri(1,4)*10; }
+  else if(L==2){ *a=ri(2,12)*5; *b=ri(2,8)*5; }
+  else { *a=ri(11,59); *b=ri(11,39); }
 }
-static void quiz_eau(void){
-  uint8_t L=lvl(); uint16_t c,r,a;
-  q.title=D_EAU; q.unit=1;
-  if(L>=2&&(rand()%3)==0){
-    c=(L==2)?50:(60+10*(rand()%3)); r=ri(2,7); a=c*r;
-    qv[0]=c; qv[1]=r; q.text=Q_JOURS; q.expl=E_MUL; num_choices(a,c,c*2,10,20);
-  } else {
-    if(L==1){ c=100; r=ri(1,9)*10; }
-    else if(L==2){ c=(rand()&1)?200:250; r=(uint16_t)ri(1,(uint8_t)(c/25-1))*25; }
-    else { c=500; r=(uint16_t)ri(11,48)*10+(rand()&1)*5; }
-    a=c-r; qv[0]=c; qv[1]=r; q.text=Q_BOL; q.expl=E_SUB;
-    if(L==1) num_choices(a,10,20,30,10); else num_choices(a,10,25,50,100);
-  }
+// Un total et ce qu'on en retire.
+static void sub_terms(uint16_t *c,uint16_t *r){
+  uint8_t L=lvl();
+  if(L==1){ *c=100; *r=ri(1,9)*10; }
+  else if(L==2){ *c=(rand()&1)?100:200; *r=ri(2,19)*5; }
+  else { *c=ri(50,99); *r=ri(11,45); }
 }
+static void quiz_calc(const uint8_t *t_add,const uint8_t *t_sub){
+  uint16_t a,b;
+  if(rand()&1){ add_terms(&a,&b); qv[0]=a; qv[1]=b; q.text=t_add; q.expl=E_ADD; num_choices(a+b,10,20,5,10); }
+  else { sub_terms(&a,&b); qv[0]=a; qv[1]=b; q.text=t_sub; q.expl=E_SUB; num_choices(a-b,10,20,5,10); }
+}
+static void quiz_croq(void){ q.title=D_CROQ; q.unit=0; quiz_calc(Q_CROQ,Q_SAC); }
+static void quiz_eau(void){ q.title=D_EAU; q.unit=1; quiz_calc(Q_MATIN,Q_BOL); }
 static void quiz_heure(void){
   static const uint8_t M2[4]={0,15,30,45};
   uint8_t L=lvl(),h=ri(1,12),m,i,n=1,s,k,j; uint16_t cand[4],set[3],ans;
@@ -341,7 +333,7 @@ static void bilan_open(void){
   print(2,9,B_GRIFFE); print_num(15,9,st_griffe,2);
   print(2,10,B_ACC); print_num(15,10,st_acc,2);
   print(2,11,B_DEFI); print_num(12,11,st_ok,2); putt(14,11,CH('/')); print_num(15,11,st_total,2);
-  print(1,13,(day==2)?B_DEMAIN:tip);
+  print(1,13,tip);
   fill_win_rect(0,17,20,1,T_SP); print_c(17,B_VETO);
   win_open(); gmode=M_BILAN; play(S_DAY);
 }
@@ -379,8 +371,7 @@ static void new_game(void){
 }
 static void next_day(void){
   day++; day_frames=0; st_repas=st_boire=st_calin=st_griffe=st_acc=st_ok=st_total=0;
-  if(day>=3){ VBK_REG=1; fill_bkg_rect(0,0,20,1,0); VBK_REG=0; pw=0; print(0,0,T_OBSERVE); if(day==3) help(H_JAUGE1,H_JAUGE2); else say(S_NOUVJOUR); }
-  else say(S_NOUVJOUR);
+  say(S_NOUVJOUR);
   pw=0; print_num(5,1,day,2); save_best();
 }
 static void after_quiz(void){
@@ -513,7 +504,7 @@ static void play_update(void){
     a=sum/5; a=(mn>(25u<<8))?a*2:(a*3)/5; score_f+=a;
     while(score_f>=100){ score++; score_f-=100; }
     draw_hud1();
-    i=day_frames/225; if(i>15) i=15;
+    i=day_frames/(DAY_FRAMES/16); if(i>15) i=15;
     if(i!=sky_i){ sky_i=i; set_bkg_palette_entry(7,1,sky_t[i]); }
   }
   if((frame&15)==8) draw_gauges();

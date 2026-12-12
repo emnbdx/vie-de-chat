@@ -1,8 +1,8 @@
 # Vie de Chat
 
-Jeu Game Boy Color où l'on s'occupe d'un chat à deux : on incarne tour à tour le chat et sa maîtresse. Les premiers jours, cinq jauges indiquent ce dont il a besoin (faim, soif, câlins, litière, sommeil). À partir du jour 3, les jauges disparaissent : il faut lire le comportement du chat.
+Jeu Game Boy Color où l'on s'occupe d'un chat à deux : on incarne tour à tour le chat et sa maîtresse. Cinq jauges indiquent ce dont il a besoin (faim, soif, câlins, litière, sommeil), et son comportement prévient quand il ne veut pas de câlin. Une journée dure 5 minutes.
 
-Remplir une gamelle ou nettoyer la litière déclenche un petit calcul (multiplications, soustractions, lecture de l'heure). Chaque fin de journée se termine par un bilan et une question vrai/faux du vétérinaire. Le record est conservé dans la SRAM de la cartouche.
+Remplir une gamelle ou nettoyer la litière déclenche un petit calcul (additions, soustractions, lecture de l'heure). Chaque fin de journée se termine par un bilan et une question vrai/faux du vétérinaire. Le record est conservé dans la SRAM de la cartouche.
 
 ## Commandes
 
