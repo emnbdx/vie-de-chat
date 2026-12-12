@@ -21,10 +21,10 @@ En pause : START ou A pour reprendre, B pour revenir au titre.
 ## Compiler
 
 ```sh
-./build.sh
+make
 ```
 
-Au premier lancement, le script télécharge [GBDK-2020](https://github.com/gbdk-2020/gbdk-2020/releases) 4.6.0 (macOS arm64 ou Intel, Linux arm64 ou x64) dans `tools/gbdk`. Ce dossier est ignoré par git. Les fois suivantes, il réutilise cette copie. `GBDK_HOME` force un autre emplacement s'il est défini.
+`make` appelle `build.sh`, et `make clean` supprime les fichiers produits. Au premier lancement, le script télécharge [GBDK-2020](https://github.com/gbdk-2020/gbdk-2020/releases) 4.6.0 (macOS arm64 ou Intel, Linux arm64 ou x64) dans `tools/gbdk`. Ce dossier est ignoré par git. Les fois suivantes, il réutilise cette copie. `GBDK_HOME` force un autre emplacement s'il est défini.
 
 Cela produit `viedechat.gbc` (cartouche GBC, MBC5 avec RAM et pile, nom interne `VIEDECHAT`). Le fichier se lance dans un émulateur Game Boy Color (SameBoy, mGBA, BGB…).
 
@@ -33,7 +33,7 @@ Cela produit `viedechat.gbc` (cartouche GBC, MBC5 avec RAM et pile, nom interne 
 `gfx.c` et `gfx.h` sont produits par `gen.py` : tuiles du décor, sprites du chat et de la fille, police, textes et questions. Le script a besoin de Python 3, de [Pillow](https://python-pillow.org/), de NumPy, et d'une police TrueType.
 
 ```sh
-python3 gen.py /chemin/vers/police.ttf .
+make gfx FONT=/chemin/vers/police.ttf
 ```
 
 Il écrit `gfx.c` et `gfx.h` dans le dossier indiqué, plus deux aperçus : `prev_room.png` (la pièce) et `prev_sprites.png` (les poses).
@@ -46,3 +46,4 @@ Il écrit `gfx.c` et `gfx.h` dans le dossier indiqué, plus deux aperçus : `pre
 | `gen.py` | Génération des tuiles, sprites, cartes et textes |
 | `gfx.c`, `gfx.h` | Données graphiques générées |
 | `build.sh` | Compilation avec `lcc` |
+| `Makefile` | Raccourcis `make`, `make gfx`, `make clean` |
